@@ -166,6 +166,14 @@ After the checklist, the agent assesses whether any gap root causes represent a 
 
 ### 2c. The diagnosis card (THE human gate)
 
+<!-- stakes-signoff -->
+**Stakes on the card.** Per `~/.claude/references/stakes-and-signoff.md` §1–§3, add a visible third lead line under the two §6 lines (a deliberate exception noted in auto-phase-protocol.md §6) with the stakes, the human-perspective points and the checks split into [script] and [you]:
+
+    Stakes: low — internal tool, easy to undo. Human: the error says what to do next. Checks: test unit [script]
+
+On approval ("go"): save the confirmed JSON as `checkpoint.sh note <slug> "checks (approved): <json>"`, then `echo '<json>' | ~/.claude/scripts/plan-checks.sh init --plan fix-<slug> --json -`. On a resume (see Resume check), if the note exists run `plan-checks.sh init --plan fix-<slug> --from-checkpoint <slug>`. If it doesn't, the card was never approved, so re-run Step 2b and re-show this card instead of skipping it.
+<!-- /stakes-signoff -->
+
 This is the single stop in `/fix`. Emit it in the withhold format from §6 of `~/.claude/references/auto-phase-protocol.md` (**Read** it first):
 
 ```
@@ -259,6 +267,7 @@ After the fix is written and the known-failure rule is captured (or skipped), in
 - **pipeline-id:** `bug-fix`
 - **display-name:** `Bug Fix`
 - **skill-type:** `fix`
+- **checks: required** (<!-- stakes-signoff --> the card created a checks file, so the tail gates with `--require`; see `~/.claude/references/stakes-and-signoff.md` <!-- /stakes-signoff -->)
 
 The PR description carries the `## Repro` before/after from Step 4b. The tail skill handles: quality gates (with auto-fix retry, 3 per gate), doc-updater, memory-review, commit, push, PR creation, and final GATES summary + PR link output.
 

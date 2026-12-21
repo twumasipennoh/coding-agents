@@ -50,6 +50,10 @@ This must happen **before any implementation work** — all code changes must la
 
 Once the branch is settled, stamp it onto the checkpoint: `checkpoint.sh set <slug> branch "$(git branch --show-current)"` — the task slug is often not the literal branch name (e.g. task `f84` shipped on branch `next-segment-countdown-indicator`), so `/pr` and `/merged` need this explicit field to find the right checkpoint by branch rather than guessing from the filename.
 
+<!-- stakes-signoff -->
+Then create the plan's checks file from the entry's ```checks block: `~/.claude/scripts/plan-checks.sh init --from-prompts "<feature title as in FEATURE_PROMPTS.md>"` (rules: `~/.claude/references/stakes-and-signoff.md`). Re-run it on a resume; it's idempotent. An entry with no block gets a legacy stub (exit 0). A malformed block exits 2: stop here and name the feature.
+<!-- /stakes-signoff -->
+
 ### Step 0d — Test Baseline Snapshot
 
 Capture the test suite state BEFORE any implementation begins, from saved receipts where they exist. The baseline lets test-runner classify failures later as KNOWN vs REGRESSION. New failures are reported per test-runner's "New failures need a lead" rule, never judged here; a layer with a wrapper script (e.g. KaeMe's `verify-real-claude.sh`) runs through it with `--foreground --quiet` when unattended, never the raw command.
@@ -126,6 +130,7 @@ After implementation and monitoring are complete, invoke the **`/pipeline-tail`*
 - **pipeline-id:** `feature-sprint`
 - **display-name:** `Feature Sprint`
 - **skill-type:** `feature`
+- **checks: required** (<!-- stakes-signoff --> the plan has a checks file, so the tail gates with `--require`; see `~/.claude/references/stakes-and-signoff.md` <!-- /stakes-signoff -->)
 
 The tail skill handles: quality gates (with auto-fix retry, 3 per gate), doc-updater, memory-review, commit, push, PR creation, and final GATES summary + PR link output.
 

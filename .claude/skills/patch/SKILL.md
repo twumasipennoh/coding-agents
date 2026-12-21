@@ -160,6 +160,10 @@ After the checklist, the agent assesses whether any gap root causes represent a 
 
 ### 3c. The patch card (THE human gate)
 
+<!-- stakes-signoff -->
+**Stakes on the card.** Per `~/.claude/references/stakes-and-signoff.md` §1–§3, add a visible third lead line under the two §6 lines with the stakes, the human-perspective points and the checks split into [script] and [you], e.g. `Stakes: low — copy tweak. Human: reads naturally. Checks: grep the new string [script]`. On approval run `echo '<json>' | ~/.claude/scripts/plan-checks.sh init --plan patch-<slug> --json -`. /patch keeps no checkpoint, so a death before init restarts /patch and shows the card again.
+<!-- /stakes-signoff -->
+
 This is the single stop in `/patch`. Emit it in the withhold format from §6 of `~/.claude/references/auto-phase-protocol.md` (**Read** it first):
 
 ```
@@ -280,6 +284,7 @@ After the implementation and known-failure rule capture are complete, invoke the
 - **pipeline-id:** `patch`
 - **display-name:** `Patch`
 - **skill-type:** `patch`
+- **checks: required** (<!-- stakes-signoff --> the card created a checks file, so the tail gates with `--require`; see `~/.claude/references/stakes-and-signoff.md` <!-- /stakes-signoff -->)
 
 For bug fixes the PR description carries the `## Repro` before/after from Step 5b. The tail skill handles: quality gates (with auto-fix retry, 3 per gate), doc-updater, memory-review, commit, push, PR creation, and final GATES summary + PR link output.
 
