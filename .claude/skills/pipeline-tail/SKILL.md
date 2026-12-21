@@ -22,6 +22,7 @@ The parent skill must provide:
 - **pipeline-id** — the pipeline-step.sh ID in use (e.g., `feature-sprint`, `bug-fix`, `patch`)
 - **display-name** — human-readable pipeline name (e.g., `Feature Sprint`, `Bug Fix`, `Patch`)
 - **skill-type** — one of `feature`, `fix`, `patch` (used for GATES log labeling)
+- **checks: required** — optional. <!-- stakes-signoff -->Present when the parent created a plan checks file. Step 6 then gates with `--require`. Runs started before the stakes change never pass it, so they get plain `gate`.<!-- /stakes-signoff -->
 
 The parent skill is responsible for:
 - Creating the branch (if on main) before any implementation work
@@ -320,7 +321,14 @@ This step is non-blocking — if memory-review has no recommendations, note "no 
 
 ### 6. Final output
 
-> 🔒 **Single-report gate (BLOCKING, first thing in Step 6).** Run `pipeline-checkpoint.sh finish-once <pipeline-id> $(pwd)` — an atomic CAS that ensures the final GATES + PR-link message is emitted **exactly once** even if two turns resumed the same branch+pipeline checkpoint (the resume double-report bug). **exit 0** → you own the report; proceed. **exit 1** → a concurrent/earlier resume already reported; skip the `clear`/`end`/GATES message entirely and produce **no final assistant message** (stay silent), then stop.
+<!-- stakes-signoff -->
+> 📋 **Plan checks (before the single-report gate).** Rules: `~/.claude/references/stakes-and-signoff.md`.
+> 1. **human-points judge:** unless `plan-checks.sh status` shows every `human score:` line as `(current)`, spawn one fresh goldfish judge (`goldfish-judge.md` §5) on the result with the rubric from `plan-checks.sh status --human`. Ask it to add one `POINT <name>: SCORE N` line per point. Save the verdict to a file and record each point: `plan-checks.sh record human:<point> --score N --verdict <file>`.
+> 2. `~/.claude/scripts/plan-checks.sh gate --require` when the hand-off says `checks: required`, otherwise plain `plan-checks.sh gate`. Keep its output for the report.
+> 3. Then run the finish-once step below. In the report, gate exit 1 means "PR open, blocked: <check>". Print gate's lines, never "done", and end with `pipeline-step.sh end <pipeline-id> --status fail --note "blocked: <check>"`. The failure path's "Do NOT commit, push, or create a PR on failure." doesn't apply, because the PR already exists. A "revise" line names the next step ("run /fix or /grind on <point>"). Exit 10 means the report says "awaiting your sign-off" and the run ends `--status ok`. Exit 0 means done, with any owed sign-off lines. Every owed line carries its human score and `[ref …]`. In caller-ships mode, put gate's blocked or owed lines at the top of the returned PR description.
+<!-- /stakes-signoff -->
+
+> 🔒 **Single-report gate (BLOCKING, first thing in Step 6 after the plan checks above).** Run `~/.claude/scripts/pipeline-checkpoint.sh finish-once <pipeline-id> $(pwd)` — an atomic CAS that ensures the final GATES + PR-link message is emitted **exactly once** even if two turns resumed the same branch+pipeline checkpoint (the resume double-report bug). **exit 0** → you own the report; proceed. **exit 1** → a concurrent/earlier resume already reported; skip the `clear`/`end`/GATES message entirely and produce **no final assistant message** (stay silent), then stop.
 
 > ⚠️ **Call `pipeline-checkpoint.sh clear <pipeline-id> $(pwd)` then `pipeline-step.sh end <pipeline-id> --status ok --no-telegram` before writing any text.** The checkpoint is cleared on terminal success; the end-before-deliverable rule means the reply must be the final turn with no tool calls after it. **`--no-telegram` is deliberate on the success path:** the GATES + PR-link message below is the single completion message telegram sees — the `end` ping would otherwise be a near-duplicate. stdout + the jsonl audit event still fire. (The failure-path `end` below omits `--no-telegram` and stays loud.)
 

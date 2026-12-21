@@ -1,3 +1,14 @@
+---
+name: requirements-clarifier
+description: Clarify requirements for a feature, fix or creative production. Route creative briefs to the project's Studio workflow when available.
+---
+
+## Route by deliverable before any engineering steps
+
+If the requested output is a creative production such as a film, episode, storyboard, animated scene or commercial and the current project has `.claude/skills/studio-clarify/SKILL.md`, read and follow it directly in this conversation. Carry the original request, caller mode, decisions, references and remaining questions forward. This replaces the entire engineering flow below for that request. Return the Studio result and stop. Do not ask the user to invoke a second command.
+
+For software deliverables including UI animation, video player bugs, rendering tools and pipeline code, use the engineering flow below even in a Studio project. If both deliverables are requested, separate the scopes and apply each workflow only to its own part. Ask which output is wanted only when intent is unclear. Without the project Studio skill, preserve the existing workflow.
+
 # /requirements-clarifier - Engineering Method Q&A
 
 > **Final output ordering (critical):** every GATE phase ends with a user-facing message (findings, brainstormed approaches, evaluation, test scenarios, or the plan). That GATE message is the deliverable of the phase. Do all tool calls for the phase *before* emitting it: read `clarifier-context.md`, run cross-project `Grep`, run `WebSearch`, invoke `/mockup`, etc., FIRST — then the final assistant message contains the phase findings + the GATE prompt, with **no tool calls after it**. `--output-format json` returns only the final turn's text, so any phase findings emitted before a subsequent tool call are silently dropped. Phase 1b is the highest-risk phase here (cross-project Grep + WebSearch) — collect all results, then emit the surfaced-options block + build/buy/hybrid prompt as a single closing turn.
@@ -78,6 +89,14 @@ Walk through four sub-sections in order. Each is a discussion, not a checklist �
 **Complexity check (active, two-way).** Form an opinion: is this idea over-complicated for the value it delivers? Look for too many moving parts, surface area larger than necessary, scope that's drifted beyond the core need, or coupling that will produce bugs. If you think it's over-complicated, say so explicitly and propose specific simplifications — e.g., "cut X, defer Y to a follow-up, fold Z into existing surface area." The user accepts, pushes back ("Z genuinely needs to be in scope because…"), or counter-proposes. Iterate until you both agree on a version that has few moving parts, is appropriate for the idea, and is as easy to understand as possible. If the idea is already right-sized, say so plainly in one sentence and move on — don't manufacture friction.
 
 **Mockup mode (UI features only).** If the agreed scope has new or changed UI, the GATE summary names the inferred mockup mode — `variants (3)` for a new screen or substantial layout change, `single` for a tweak — so the user can flip it here. Phase 2b hands the locked mode to `/mockup`.
+
+<!-- stakes-signoff -->
+**Stakes, human perspective and checks.** Per `~/.claude/references/stakes-and-signoff.md` §1–§3, work out the stakes tier and the human-perspective points (each with its impact on the final product), and split the done-checks into [script] and [you]. End the Phase 1 GATE summary with them so the user confirms them along with the scope:
+
+    Stakes: medium — you'll watch it.
+    Human perspective: the laugh feels earned (a forced laugh kills the scene)
+    Checks: frames pass [script] · hands look natural [you]
+<!-- /stakes-signoff -->
 
 **GATE: Pause after this phase and wait for user input before proceeding to Phase 1b.** Phase 1b's prior-art survey runs against the *agreed-on* (possibly simplified) version of the idea, not the original.
 
@@ -247,6 +266,9 @@ Pure UX-only or docs-only features with no new call chain get `Tracer Path: none
 **After user confirms:** silently update docs before handing off to the feature pipeline:
 
 1. **`docs/prompts/FEATURE_PROMPTS.md`** — add or update the feature entry with: feature title, PRD refs, dependencies, task breakdown (from Phase 5's implementation sequence, with the `Tracer Path:` block first), "Tests to Write First" per task (from Phase 4's layer-by-layer scenarios), and "Implementation Steps" per task. If Slice Gate was opted into, include the tagged slice list and the `Slice Mode: enabled` marker. If Phase 2b produced a before/after description (UX-only path), include it under a "Before/After" section. If the feature already has an entry, reconcile it rather than duplicating.
+<!-- stakes-signoff -->
+   Also write the confirmed stakes, human points and checks into the entry as a ```checks block (JSON, format in `~/.claude/references/stakes-and-signoff.md` §4). /feature turns it into the plan's checks file.
+<!-- /stakes-signoff -->
 2. **`docs/DECISIONS.md`** — append any architectural or approach decisions surfaced during the 5 phases (build/buy/hybrid choice, approach selected in Phase 2, any tradeoffs locked in Phase 3). Skip if no new decisions were made.
 3. Confirm in one line: "Updated FEATURE_PROMPTS.md (Feature N) and DECISIONS.md (N decisions)." Then invite the user to kick off `/feature`.
 
